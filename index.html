@@ -138,8 +138,9 @@ const KEY="freeplanner.teacher.v2";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const blank=()=>({name:"",start:"07:00",len:45,count:7,brAfter:3,brLen:20,tt:{},tasks:[],alerted:{}});
-let S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||"{}"));
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+let S=Object.assign(blank(),JSON.parse(raw||"{}"));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const hash=new URLSearchParams(location.hash.slice(1));
 function todayIdx(){ if(hash.get("day")!==null) return +hash.get("day"); const d=new Date().getDay(); return d>=0&&d<=4?d:-1; }
 const mm=x=>String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");
@@ -262,7 +263,7 @@ function check(){const d=todayIdx();if(d<0)return;const pt=periodTimes(S),now=no
  for(let p=0;p<S.count;p++){const k=new Date().toDateString()+d+"-"+p;
   if(now>=pt[p].s&&now<pt[p].s+2&&P[d+"-"+p]&&!S.alerted[k]){S.alerted[k]=1;save();fire(`بدأت حصة فراغ (الحصة ${p+1}): `+P[d+"-"+p].map(t=>t.title+" "+t.min+"د").join("، "));}}}
 setInterval(()=>{check();if(tab=="today")renderToday();},20000);
-if(hash.get("demo")){demo();}
+if(hash.get("demo")||!raw){demo();}
 if("Notification"in window&&Notification.permission=="granted")$("alertBtn").textContent="التنبيهات مفعلة";
 renderNav();renderAll();
 </script>
