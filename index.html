@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f4d36"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مخطط وقت الفراغ للمعلم - مدارس الأندلس الأهلية</title>
 <style>
 :root{--navy:#1f4d36;--blue:#1f4d36;--teal:#e8a317;--purple:#e8c36a;--coral:#1f4d36;--bg:#fbf4e2;--line:#e3d6b3;--ok:#7a4a00}
@@ -78,8 +78,8 @@ nav{padding-bottom:12px}
 <section id="p-today">
 <div class="card">
 <div class="row" style="justify-content:space-between"><h2 id="todayTitle" style="margin:0"></h2>
-<div class="row noprint"><button class="b" id="addGo">+ مهمة</button><button class="b g" id="alertBtn">تفعيل التنبيهات</button><button class="b g" id="testAlert">تجربة تنبيه</button></div></div>
-<div class="stats" style="margin-top:12px" id="todayStats"></div>
+<div class="row noprint"><button class="b" id="addGo">+ مهمة</button><button class="b g" id="alertBtn">تفعيل التنبيهات</button><button class="b g" id="testAlert">تجربة تنبيه</button><button class="b" id="icsBtn">تذكيرات في تقويم الموبايل</button></div></div>
+<div class="noprint" style="background:#fff7dc;border:1px solid #e3d6b3;border-radius:8px;padding:8px 10px;margin-top:10px;font-size:15px">للتنبيه وقت الفراغ والموبايل مقفول أو الصفحة مقفولة: اضغط «تذكيرات في تقويم الموبايل» مرة واحدة وافتح الملف. المتصفح وحده لا يقدر يرسل إشعارات والصفحة مقفولة.</div><div class="stats" style="margin-top:12px" id="todayStats"></div>
 </div>
 <div id="todaySlots"></div>
 <div class="card note" id="alertNote"></div>
@@ -256,7 +256,7 @@ $("loadDemo").onclick=()=>{demo();renderAll();};
 // ---------- alerts ----------
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.stop();c.close()},350);}catch(_){}}
 function fire(msg){const b=$("banner");b.innerHTML=esc(msg)+' <button class="b g" onclick="this.parentNode.style.display=\'none\'">حسنا</button>';b.style.display="block";beep();
- if("Notification"in window&&Notification.permission=="granted"){try{new Notification("مخطط الفراغ",{body:msg})}catch(_){}}}
+ if("Notification"in window&&Notification.permission=="granted"){const o={body:msg,vibrate:[200,100,200],tag:"fp"};try{if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification("مخطط الفراغ",o)).catch(()=>{try{new Notification("مخطط الفراغ",o)}catch(_){}});else new Notification("مخطط الفراغ",o)}catch(_){}}}
 $("addGo").onclick=()=>go("tasks");
 $("testAlert").onclick=()=>fire("عندك دلوقتي حصة فراغ: تصحيح كراسات 2/ب (30 دقيقة)");
 $("alertBtn").onclick=()=>{if("Notification"in window)Notification.requestPermission().then(p=>{$("alertBtn").textContent=p=="granted"?"التنبيهات مفعلة":"التنبيهات داخل الصفحة فقط";});else $("alertBtn").textContent="المتصفح لا يدعم الإشعارات";};
@@ -264,6 +264,17 @@ function check(){const d=todayIdx();if(d<0)return;const pt=periodTimes(S),now=no
  for(let p=0;p<S.count;p++){const k=new Date().toDateString()+d+"-"+p;
   if(now>=pt[p].s&&now<pt[p].s+2&&P[d+"-"+p]&&!S.alerted[k]){S.alerted[k]=1;save();fire(`بدأت حصة فراغ (الحصة ${p+1}): `+P[d+"-"+p].map(t=>t.title+" "+t.min+"د").join("، "));}}}
 setInterval(()=>{check();if(tab=="today")renderToday();},20000);
+
+// ---------- calendar reminders (.ics) ----------
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("icsBtn").onclick=()=>{const pt=periodTimes(S),BY=["SU","MO","TU","WE","TH"],pad=n=>String(n).padStart(2,"0"),now=new Date();
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FreePeriodPlanner//AR","CALSCALE:GREGORIAN"];let n=0;
+ for(let d=0;d<5;d++)for(let p=0;p<S.count;p++){if((S.tt[d+"-"+p]||"").trim())continue;
+  const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate());let diff=(d-dt.getDay()+7)%7;dt.setDate(dt.getDate()+diff);
+  const f=(m)=>dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"T"+pad(Math.floor(m/60))+pad(m%60)+"00";
+  L.push("BEGIN:VEVENT","UID:freeperiod-"+d+"-"+p+"@teacher-free-period-planner","DTSTAMP:"+f(nowMin()),"DTSTART:"+f(pt[p].s),"DTEND:"+f(pt[p].e),"RRULE:FREQ=WEEKLY;BYDAY="+BY[d],"SUMMARY:حصة فراغ - افتح مخطط الفراغ","DESCRIPTION:بدأت حصة فراغ (الحصة "+(p+1)+"). افتح المخطط لتشوف مهامك.","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:حصة فراغ","TRIGGER:PT0S","END:VALARM","END:VEVENT");n++;}
+ L.push("END:VCALENDAR");if(!n){alert("ما فيش حصص فراغ في الجدول");return;}
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));a.download="free-periods.ics";document.body.appendChild(a);a.click();a.remove();};
 if(hash.get("demo")||!raw){demo();}
 if("Notification"in window&&Notification.permission=="granted")$("alertBtn").textContent="التنبيهات مفعلة";
 renderNav();renderAll();
