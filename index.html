@@ -335,7 +335,7 @@ function renderToday(){
    }
    if(S.brAfter==p+1&&S.brLen)h+=`<div class="note" style="text-align:center;margin:-2px 0 8px">فسحة ${S.brLen} دقيقة</div>`;
   }}
- $("todaySlots").innerHTML=h;
+ $("todaySlots").innerHTML=h;}
 function nowMin(){const n=new Date();return n.getHours()*60+n.getMinutes();}
 function tick(id,v,slot){const t=S.tasks.find(x=>x.id==id);t.done=v;t.doneSlot=v?slot:null;t.doneAt=v?Date.now():null;save();renderAll();}
 function renderTT(){
