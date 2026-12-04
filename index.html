@@ -261,8 +261,7 @@ body.dark #verLabel{background:#0b2229b3;color:#fff!important}
 </section>
 
 
-<div class="row noprint" style="justify-content:center;margin:10px 0 30px"><button class="b g" id="loadDemo">تحميل بيانات تجريبية</button><button class="b r" id="resetAll">مسح كل شيء</button></div>
-<div id="verLabel" class="noprint">الإصدار 1.08</div>
+<div id="verLabel" class="noprint">الإصدار 1.09</div>
 </main>
 <script>
 const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس"];
@@ -377,7 +376,6 @@ $("addTask").onclick=()=>{const ti=$("nTitle").value.trim();if(!ti){$("nTitle").
  const id=Date.now();S.tasks.push({id,title:ti,type:$("nType").value,prio:+$("nPrio").value,min:Math.max(5,+$("nMin").value||20),due:$("nDue").value,pin,done:false});
  $("nTitle").value="";save();renderAll();const pl=placeOf(id);$("addMsg").textContent=pl?"تمت الإضافة، موعدها: "+pl:"تمت الإضافة، لكن لا توجد حصة فراغ كافية لها";$("nTitle").focus();};
 $("clearTT").onclick=()=>{if(confirm("مسح الجدول؟")){S.tt={};save();renderAll();}};
-$("resetAll").onclick=()=>{if(confirm("مسح كل البيانات من هذا الجهاز؟")){S=blank();save();renderAll();}};
 function demo(){
  S=blank();S.name="أ. أحمد";
  const subj=["حاسب 1/أ","حاسب 1/ب","حاسب 2/أ","حاسب 2/ب","حاسب 3/أ","حاسب 3/ب"];
@@ -386,7 +384,6 @@ function demo(){
  const T=[["تصحيح كراسات 2/ب","تصحيح",3,30,""],["تحضير درس الشبكات","تحضير",2,40,""],["تقرير الأداء الشهري","تقارير",3,45,"2"],["مكالمة ولي أمر الطالب سامي","مكالمة ولي أمر",2,10,""],["رصد درجات الاختبار القصير","تقارير",3,25,""],["إعداد ورقة عمل","تحضير",1,35,""]];
  S.tasks=T.map((t,i)=>({id:1000+i,title:t[0],type:t[1],prio:t[2],min:t[3],due:t[4],done:i==3,doneSlot:i==3?"0-2":null,pin:i==5?"3-2":""}));
  save();}
-$("loadDemo").onclick=()=>{demo();renderAll();};
 // ---------- alerts ----------
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.stop();c.close()},350);}catch(_){}}
 function fire(msg){const b=$("banner");b.innerHTML=esc(msg)+' <button class="b g" onclick="this.parentNode.style.display=\'none\'">حسنا</button>';b.style.display="block";beep();
